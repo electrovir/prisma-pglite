@@ -326,7 +326,8 @@ function normalize_timez(time: string): string {
 /* Money handling */
 
 function normalize_money(money: string): string {
-    return money.slice(1);
+    /** Under PGlite's `lc_monetary = C`, Postgres prints money like `-$1,234.50`. */
+    return money.replaceAll(/[^\d.-]/g, '');
 }
 
 /* XML handling */
