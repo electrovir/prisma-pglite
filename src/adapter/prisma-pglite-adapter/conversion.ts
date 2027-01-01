@@ -283,10 +283,8 @@ export function fieldToColumnType(fieldTypeId: number): ColumnType {
     }
 }
 
-function normalize_array(
-    element_normalizer: (string: string) => string,
-): (string: string) => string[] {
-    return (str) => parseArray(str, element_normalizer);
+function normalize_array(element_normalizer: (string: string) => string) {
+    return (str: string) => parseArray(str, element_normalizer);
 }
 
 /* Number-related data-types */
@@ -360,7 +358,7 @@ function parsePgBytes(x: string): Uint8Array {
  * BYTEA_ARRAY - arrays of arbitrary raw binary strings
  */
 function normalizeByteaArray(x: string) {
-    return parseArray(x).map((value: string): Uint8Array => parsePgBytes(value));
+    return parseArray(x, parsePgBytes);
 }
 
 /**

@@ -13,6 +13,7 @@ import {
     type Error as DriverAdapterErrorObject,
     type MappedError,
 } from '@prisma/driver-adapter-utils';
+import {checkValidShape, defineShape, optionalShape} from 'object-shape-tester';
 
 export function convertDriverError(error: unknown): DriverAdapterErrorObject {
     if (isDriverError(error)) {
@@ -186,8 +187,8 @@ function mapDriverError(error: pglite.messages.DatabaseError): MappedError {
         default:
             return {
                 kind: 'postgres',
-                code: error.code ?? 'N/A',
-                severity: error.severity ?? 'N/A',
+                code: error.code || 'N/A',
+                severity: error.severity || 'N/A',
                 message: error.message,
                 detail: error.detail,
                 column: error.column,
@@ -196,19 +197,21 @@ function mapDriverError(error: pglite.messages.DatabaseError): MappedError {
     }
 }
 
+const databaseErrorShape = defineShape({
+    code: '',
+    message: '',
+    severity: '',
+    detail: optionalShape('', {
+        alsoUndefined: true,
+    }),
+    column: optionalShape('', {
+        alsoUndefined: true,
+    }),
+    hint: optionalShape('', {
+        alsoUndefined: true,
+    }),
+});
+
 function isDriverError(error: unknown): error is pglite.messages.DatabaseError {
-    if (typeof error !== 'object' || error == null) {
-        return false;
-    }
-
-    const candidate = error as Record<string, unknown>;
-
-    return (
-        typeof candidate.code === 'string' &&
-        typeof candidate.message === 'string' &&
-        typeof candidate.severity === 'string' &&
-        (typeof candidate.detail === 'string' || candidate.detail === undefined) &&
-        (typeof candidate.column === 'string' || candidate.column === undefined) &&
-        (typeof candidate.hint === 'string' || candidate.hint === undefined)
-    );
+    return checkValidShape(error, databaseErrorShape);
 }

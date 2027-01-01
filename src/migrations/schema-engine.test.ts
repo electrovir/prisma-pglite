@@ -7,6 +7,8 @@ import {randomUUID} from 'node:crypto';
 import {mkdir, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {defineShape, readJsonWithShape} from 'object-shape-tester';
+import {repoDirPath} from '../util/file-paths.mock.js';
 import {
     applyMigrationsOrPushSchema,
     diffMigrationSql,
@@ -85,7 +87,7 @@ async function diffSchemas(
                 filters: emptySchemaFilter,
             });
 
-            return diff.exitCode === 0 ? undefined : (diff.stdout ?? undefined);
+            return diff.exitCode === 0 ? undefined : diff.stdout || undefined;
         });
     });
 }
@@ -496,5 +498,31 @@ describe(readMigrationList.name, () => {
                 force: true,
             });
         }
+    });
+});
+
+describe(withSchemaEngine.name, () => {
+    it('uses the schema engine build that the installed prisma depends on', async () => {
+        const packageJson = await readJsonWithShape(
+            join(repoDirPath, 'package.json'),
+            defineShape({
+                dependencies: {
+                    '@prisma/schema-engine-wasm': '',
+                },
+            }),
+        );
+        const enginesPackageJson = await readJsonWithShape(
+            join(repoDirPath, 'node_modules', '@prisma', 'engines', 'package.json'),
+            defineShape({
+                dependencies: {
+                    '@prisma/engines-version': '',
+                },
+            }),
+        );
+
+        assert.strictEquals(
+            packageJson.dependencies['@prisma/schema-engine-wasm'],
+            enginesPackageJson.dependencies['@prisma/engines-version'],
+        );
     });
 });

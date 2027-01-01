@@ -1,6 +1,8 @@
 import {check} from '@augment-vir/assert';
 import {log} from '@augment-vir/common';
-import {askQuestion, extractRelevantArgs, runShellCommand} from '@augment-vir/node';
+import {extractRelevantArgs, runShellCommand} from '@augment-vir/node';
+import input from '@inquirer/input';
+import {convertDuration} from 'date-vir';
 import minimist from 'minimist';
 import {createPgliteMigration} from './migrate-dev.js';
 import {resetPgliteDatabase} from './migrate-reset.js';
@@ -37,7 +39,25 @@ export async function runPrisma(cliArgs: ReadonlyArray<string>, env?: Record<str
     if (cliArgs[0] === 'migrate' && cliArgs[1] === 'dev') {
         const result = await createPgliteMigration({
             prismaConfigPath,
-            migrationName: parsedArgs.name || (await askQuestion('Please enter a migration name:')),
+            migrationName:
+                parsedArgs.name ||
+                (await input(
+                    {
+                        message: 'Please enter a migration name:',
+                    },
+                    {
+                        signal: AbortSignal.timeout(
+                            convertDuration(
+                                {
+                                    minutes: 1,
+                                },
+                                {
+                                    milliseconds: true,
+                                },
+                            ).milliseconds,
+                        ),
+                    },
+                )),
         });
         if (!result) {
             console.info('No changes detected.');
